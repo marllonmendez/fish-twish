@@ -21,7 +21,7 @@ export async function dev() {
     }
   };
 
-  console.log(`Envio periódico ativado: mensagem imediata e depois a cada ${config.intervalMinutes} minuto(s).`);
+  console.log(`Automação ativada: enviando "${config.message}" a cada ${config.intervalMinutes} minuto(s).`);
   await sendOnce();
   const timer = setInterval(() => void sendOnce(), config.intervalMinutes * 60_000);
 
