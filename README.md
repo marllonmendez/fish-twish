@@ -1,0 +1,84 @@
+# Fish Twitch
+
+Aplicação local em TypeScript que autoriza uma conta Twitch e envia uma mensagem configurável ao chat do canal definido no `.env`.
+
+## Requisitos
+
+- Node.js e npm
+- Uma aplicação registrada no [Twitch Developer Console](https://dev.twitch.tv/console/apps)
+- Autenticação de dois fatores (2FA) ativada na conta usada no Developer Console
+
+## Configuração
+
+1. Registre o app na Twitch e configure a URL OAuth exatamente como `TWITCH_REDIRECT_URI` em `.env.example` (por padrão, `http://localhost:3000/callback`).
+2. Gere um Client Secret em **Manage → New Secret**. O Client ID pode ficar no arquivo de exemplo; o Client Secret deve ser mantido privado.
+3. Copie `.env.example` para `.env` e preencha as configurações. No PowerShell:
+
+   ```powershell
+   Copy-Item .env.example .env
+   notepad .env
+   ```
+
+4. Instale as dependências:
+
+   ```sh
+   npm install
+   ```
+
+5. Autorize a conta Twitch:
+
+   ```sh
+   npm run auth
+   ```
+
+   O navegador abrirá a tela oficial da Twitch. Entre na conta que enviará a mensagem e autorize o escopo configurado em `TWITCH_SCOPE`. O callback local salva os tokens em `.twitch-tokens.json`.
+
+## Comandos
+
+| Comando | Ação |
+| --- | --- |
+| `npm run auth` | Inicia o OAuth e salva os tokens localmente. |
+| `npm run send` | Envia uma mensagem uma vez ao canal configurado. |
+| `npm run dev` | Envia a mensagem ao iniciar e repete no intervalo configurado. Encerre com `Ctrl+C`. |
+
+## Variáveis de ambiente
+
+| Variável | Obrigatória | Descrição |
+| --- | --- | --- |
+| `TWITCH_CLIENT_ID` | Sim | Client ID do app registrado na Twitch. |
+| `TWITCH_CLIENT_SECRET` | Sim | Client Secret do app. Deixe em branco no `.env.example`; preencha somente no `.env` local. |
+| `TWITCH_STREAMER_LOGIN` | Sim | Login do canal que receberá a mensagem, por exemplo `anevancoco`. |
+| `TWITCH_REDIRECT_URI` | Sim | Callback OAuth registrado no app. Deve corresponder exatamente ao endereço cadastrado. |
+| `TWITCH_SCOPE` | Sim | Escopos OAuth solicitados; para enviar chat, use `user:write:chat`. |
+| `TWITCH_ID_URL` | Sim | URL base do serviço OAuth da Twitch. |
+| `TWITCH_HELIX_URL` | Sim | URL base da API Helix da Twitch. |
+| `TWITCH_INTERVAL_MINUTES` | Não | Intervalo do comando `dev`, em minutos. Padrão: `10`. |
+| `TWITCH_MESSAGE` | Não | Mensagem enviada. Padrão: `$pescar`. |
+
+As variáveis definidas no ambiente do processo têm prioridade sobre as do arquivo `.env`.
+
+## Estrutura do código
+
+```text
+src/
+├── index.ts             # seleciona e executa o comando
+├── config.ts            # carrega e valida o .env
+├── paths.ts             # define caminhos locais do projeto e dos tokens
+├── http.ts              # trata respostas HTTP da Twitch
+├── tokens.ts            # troca, valida, renova e salva tokens
+├── twitch-api.ts        # consulta usuários e envia mensagens à Helix
+├── oauth-server.ts      # callback OAuth local e abertura do navegador
+├── utils.ts             # utilitários compartilhados
+└── commands/
+    ├── auth.ts          # comando de autorização
+    ├── send.ts          # envio único e saída no terminal
+    └── dev.ts           # envio periódico
+```
+
+Cada módulo concentra uma responsabilidade. `twitch-api.ts` retorna o resultado do envio; os comandos cuidam das mensagens no terminal.
+
+## Segurança e hospedagem
+
+`.env` e `.twitch-tokens.json` estão no `.gitignore`. Não os envie ao GitHub nem compartilhe seus valores. O refresh token pode ser renovado e salvo novamente durante a execução.
+
+Esta versão usa callback OAuth em `localhost` e salva tokens no disco local. Para hospedar 24/7 em um worker remoto, é necessário adaptar o fluxo OAuth e configurar armazenamento persistente dos tokens antes do deploy. O processo local permanece ativo apenas enquanto `npm run dev` estiver rodando.
