@@ -3,20 +3,19 @@ import { errorMessage } from "../utils.js";
 import { send } from "./send.js";
 
 const MINUTE_MS = 60_000;
-const EXTRA_EVERY = 10;
-const EXTRA_MINUTES = 1;
+const MAX_JITTER_MS = 2 * MINUTE_MS;
+
+const nextDelayMs = (baseMs: number) => baseMs + Math.random() * MAX_JITTER_MS;
+
+const formatDuration = (ms: number) => {
+  const totalSeconds = Math.round(ms / 1000);
+  return `${Math.floor(totalSeconds / 60)}min ${String(totalSeconds % 60).padStart(2, "0")}s`;
+};
 
 export async function dev() {
   const config = await loadConfig();
-  const { intervalMinutes } = config;
-
-  let waitCount = 0;
+  const baseMs = config.intervalMinutes * MINUTE_MS;
   let timer: NodeJS.Timeout | undefined;
-
-  const nextDelayMinutes = () => {
-    waitCount++;
-    return waitCount % EXTRA_EVERY === 0 ? intervalMinutes + EXTRA_MINUTES : intervalMinutes;
-  };
 
   const sendOnce = async () => {
     try {
@@ -27,12 +26,12 @@ export async function dev() {
   };
 
   const scheduleNext = () => {
-    const minutes = nextDelayMinutes();
-    console.log(`Próximo envio em ${minutes} minuto(s).`);
+    const delayMs = nextDelayMs(baseMs);
+    console.log(`Próximo envio em ${formatDuration(delayMs)}.`);
     timer = setTimeout(async () => {
       await sendOnce();
       scheduleNext();
-    }, minutes * MINUTE_MS);
+    }, delayMs);
   };
 
   console.log(`🐟 Pescando...`);
