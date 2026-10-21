@@ -9,8 +9,8 @@ export async function send(config?: Config) {
   const result = await sendChatMessage(tokens, config);
 
   if (result.isSent) {
-    console.log(`Mensagem enviada para ${result.streamerLogin}: ${config.message} às ${localHour()}`);
+    console.log(`✅ Mensagem "${config.message}" enviada para ${result.streamerLogin} às ${localHour()}`);
   } else {
-    console.error(`A Twitch recebeu a solicitação, mas não enviou a mensagem: ${result.dropReason ?? "motivo não informado"}`);
+    console.error(`❌ A Twitch recebeu a solicitação, mas não enviou a mensagem: ${result.dropReason ?? "motivo não informado"}`);
   }
 }

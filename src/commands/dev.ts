@@ -2,32 +2,46 @@ import { loadConfig } from "../config.js";
 import { errorMessage } from "../utils.js";
 import { send } from "./send.js";
 
+const MINUTE_MS = 60_000;
+const EXTRA_EVERY = 10;
+const EXTRA_MINUTES = 1;
+
 export async function dev() {
   const config = await loadConfig();
-  let sending = false;
+  const { intervalMinutes } = config;
+
+  let waitCount = 0;
+  let timer: NodeJS.Timeout | undefined;
+
+  const nextDelayMinutes = () => {
+    waitCount++;
+    return waitCount % EXTRA_EVERY === 0 ? intervalMinutes + EXTRA_MINUTES : intervalMinutes;
+  };
 
   const sendOnce = async () => {
-    if (sending) {
-      console.warn("Envio anterior ainda está em andamento; esta execução será ignorada.");
-      return;
-    }
-    sending = true;
     try {
       await send(config);
     } catch (error) {
       console.error(`Falha ao enviar: ${errorMessage(error)}`);
-    } finally {
-      sending = false;
     }
   };
 
-  console.log(`Automação ativada: enviando "${config.message}" a cada ${config.intervalMinutes} minuto(s).`);
+  const scheduleNext = () => {
+    const minutes = nextDelayMinutes();
+    console.log(`Próximo envio em ${minutes} minuto(s).`);
+    timer = setTimeout(async () => {
+      await sendOnce();
+      scheduleNext();
+    }, minutes * MINUTE_MS);
+  };
+
+  console.log(`🐟 Pescando...`);
   await sendOnce();
-  const timer = setInterval(() => void sendOnce(), config.intervalMinutes * 60_000);
+  scheduleNext();
 
   const stop = () => {
-    clearInterval(timer);
-    console.log("Automação encerrada.");
+    clearTimeout(timer);
+    console.log("🐟 Pesca encerrada.");
     process.exit(0);
   };
   process.once("SIGINT", stop);
