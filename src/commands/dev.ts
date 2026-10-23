@@ -9,7 +9,17 @@ const nextDelayMs = (baseMs: number) => baseMs + Math.random() * MAX_JITTER_MS;
 
 const formatDuration = (ms: number) => {
   const totalSeconds = Math.round(ms / 1000);
-  return `${Math.floor(totalSeconds / 60)}min ${String(totalSeconds % 60).padStart(2, "0")}s`;
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  if (hours > 0) {
+    return `${hours}h ${String(minutes).padStart(2, "0")}min ${String(seconds).padStart(2, "0")}s`;
+  } else if (minutes > 0) {
+    return `${minutes}min ${String(seconds).padStart(2, "0")}s`;
+  } else {
+    return `${seconds}s`;
+  }
 };
 
 export async function dev() {
@@ -49,9 +59,9 @@ export async function dev() {
     clearTimeout(timer);
     const totalDuration = formatDuration(Date.now() - startedAt);
     console.log("\n🐟 Pesca encerrada.");
-    console.log(`✅ Sucessos: ${sentSuccess}`);
-    if (sentFail > 0) console.log(`❌ Falhas: ${sentFail}`);
-    console.log(`⏱️ Duração: ${totalDuration}`);
+    console.log(`🎣 Fisgadas: ${sentSuccess}`);
+    if (sentFail > 0) console.log(`🪤 Iscas perdidas: ${sentFail}`);
+    console.log(`⏱️ Duração total: ${totalDuration}`);
     process.exit(0);
   };
   process.once("SIGINT", stop);
