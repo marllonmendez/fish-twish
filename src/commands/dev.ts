@@ -17,30 +17,41 @@ export async function dev() {
   const baseMs = config.intervalMinutes * MINUTE_MS;
   let timer: NodeJS.Timeout | undefined;
 
+  let sentSuccess = 0;
+  let sentFail = 0;
+  const startedAt = Date.now();
+
   const sendOnce = async () => {
     try {
-      await send(config);
+      const result = await send(config, sentSuccess + sentFail + 1);
+      if (result.isSent) sentSuccess++;
+      else sentFail++;
     } catch (error) {
+      sentFail++;
       console.error(`Falha ao enviar: ${errorMessage(error)}`);
     }
   };
 
   const scheduleNext = () => {
     const delayMs = nextDelayMs(baseMs);
-    console.log(`Próximo envio em ${formatDuration(delayMs)}.`);
+    console.log(`⏱️ Próximo envio em ${formatDuration(delayMs)}.\n`);
     timer = setTimeout(async () => {
       await sendOnce();
       scheduleNext();
     }, delayMs);
   };
 
-  console.log(`🐟 Pescando...`);
+  console.log(`🐟 Pescando...\n`);
   await sendOnce();
   scheduleNext();
 
   const stop = () => {
     clearTimeout(timer);
-    console.log("🐟 Pesca encerrada.");
+    const totalDuration = formatDuration(Date.now() - startedAt);
+    console.log("\n🐟 Pesca encerrada.");
+    console.log(`✅ Sucessos: ${sentSuccess}`);
+    if (sentFail > 0) console.log(`❌ Falhas: ${sentFail}`);
+    console.log(`⏱️ Duração: ${totalDuration}`);
     process.exit(0);
   };
   process.once("SIGINT", stop);
