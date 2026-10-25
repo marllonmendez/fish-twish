@@ -1,4 +1,4 @@
-# Fish Twitch
+# Fish Twish
 
 Aplicação local em TypeScript que autoriza uma conta Twitch e envia uma mensagem configurável ao chat do canal definido no `.env`.
 

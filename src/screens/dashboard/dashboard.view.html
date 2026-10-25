@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/theme.css">
   <script src="/loading-dots.js" defer></script>
   <script src="/dashboard.viewModel.js" type="module"></script>
-  <title>Fish Twitch</title>
+  <title>Fish Twish</title>
 </head>
 
 <body>
@@ -17,7 +17,7 @@
     <header class="masthead">
       <div class="wordmark">
         <span class="fishmark"><img src="/icon.png" alt="" aria-hidden="true"></span>
-        <span>FISH WISH</span>
+        <span>FISH TWISH</span>
       </div>
       <span class="edition">PAINEL DE PESCA · LIVE</span>
     </header>
@@ -30,10 +30,12 @@
             <span class="status-dot"></span><span id="phase-label">Preparando automação</span>
           </div>
           <div class="dashboard-heading-action">
-            <a class="inventory-button" id="inventory-link" aria-disabled="true" tabindex="-1" title="Aguardando os dados iniciais do painel" target="_blank" rel="noopener noreferrer">
+            <a class="inventory-button" id="inventory-link" aria-disabled="true" tabindex="-1"
+              title="Aguardando os dados iniciais do painel" target="_blank" rel="noopener noreferrer">
               <span>Abrir inventário</span>
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M7 17 17 7M8 7h9v9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M7 17 17 7M8 7h9v9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+                  stroke-linejoin="round" />
               </svg>
             </a>
           </div>
@@ -50,12 +52,14 @@
         <div class="timer-grid" role="group" aria-label="Próxima pesca e pausa especial">
           <div class="timer-box">
             <span class="timer-label" id="timer-label">Próxima pesca em</span>
-            <strong class="timer-value" id="countdown"><loading-dots aria-label="Preparando automação"></loading-dots></strong>
+            <strong class="timer-value" id="countdown"><loading-dots
+                aria-label="Preparando automação"></loading-dots></strong>
             <p class="timer-detail" id="wait-detail" hidden></p>
           </div>
           <div class="timer-box cooldown-box" id="cooldown-box" data-active="false">
             <span class="timer-label" id="cooldown-label">Pausa especial</span>
-            <strong class="timer-value" id="cooldown-value"><loading-dots aria-label="Carregando pausa especial"></loading-dots></strong>
+            <strong class="timer-value" id="cooldown-value"><loading-dots
+                aria-label="Carregando pausa especial"></loading-dots></strong>
             <p class="timer-detail" id="cooldown-detail" hidden></p>
           </div>
         </div>
