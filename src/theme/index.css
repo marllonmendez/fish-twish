@@ -87,15 +87,12 @@
   .dashboard-heading-copy { flex: 1 1 auto; min-width: 0; }
   .dashboard-heading-copy h1 { min-width: 0; margin: 20px 0 17px; }
   .dashboard-heading-action { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; margin-left: auto; }
-  .fish-now-button { display: inline-flex; align-items: center; gap: 8px; padding: 13px 15px; border: 1px solid rgba(86,119,39,.28); border-radius: 10px; color: #20251a; background: var(--mint); font: 750 11px ui-monospace, SFMono-Regular, Consolas, monospace; cursor: pointer; transition: transform .18s ease, background .18s ease, opacity .18s ease; }
-  .fish-now-button:hover:not(:disabled) { background: #d1ff91; }
+  .fish-now-button, .inventory-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 15px; border: 1px solid rgba(86,119,39,.28); border-radius: 10px; color: #20251a; background: var(--mint); font: 700 11px ui-monospace, SFMono-Regular, Consolas, monospace; text-decoration: none; appearance: none; transition: transform .18s ease, background .18s ease; }
+  .fish-now-button { cursor: pointer; }
+  .fish-now-button:hover:not(:disabled), .inventory-button:hover:not([aria-disabled="true"]) { transform: translateY(-1px); background: #d1ff91; }
   .fish-now-button:focus-visible, .inventory-button:focus-visible { outline: 3px solid #7250ad; outline-offset: 3px; }
-  .fish-now-button svg { width: 16px; height: 16px; }
-  .fish-now-button:disabled { opacity: .48; cursor: wait; }
-  .inventory-button { display: inline-flex; align-items: center; gap: 9px; padding: 13px 17px; border: 1px solid rgba(113,151,57,.38); border-radius: 10px; color: #385219; background: rgba(189,244,119,.22); font: 700 11px ui-monospace, SFMono-Regular, Consolas, monospace; text-decoration: none; transition: transform .18s ease, background .18s ease, opacity .18s ease; }
-  .inventory-button:hover { background: rgba(189,244,119,.5); }
-  .inventory-button svg { width: 15px; height: 15px; }
-  .inventory-button[aria-disabled="true"] { opacity: .48; cursor: wait; pointer-events: none; }
+  .fish-now-button svg, .inventory-button svg { width: 16px; height: 16px; }
+  .fish-now-button:disabled, .inventory-button[aria-disabled="true"] { opacity: 1; color: #20251a; background: var(--mint); cursor: wait; pointer-events: none; }
   .dashboard-status[data-phase="sending"] .status-dot { animation: pulse 1.15s ease-in-out infinite; }
   .dashboard-status[data-phase="cooldown"] { color: #7250ad; }
   .dashboard-status[data-phase="cooldown"] .status-dot { background: #9670d4; box-shadow: 0 0 0 4px rgba(150,112,212,.18); }
