@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17151b">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="stylesheet" href="/theme.css">
+  <script src="/loading-dots.js" defer></script>
+  <script src="/dashboard.viewModel.js" type="module"></script>
+  <title>Fish Twish</title>
+</head>
+
+<body>
+  <main class="shell dashboard">
+    <header class="masthead">
+      <div class="wordmark">
+        <span class="fishmark"><img src="/icon.png" alt="" aria-hidden="true"></span>
+        <span>FISH TWISH</span>
+      </div>
+      <span class="edition">PAINEL DE PESCA · LIVE</span>
+    </header>
+
+    <section class="card dashboard-card" aria-labelledby="dashboard-title">
+      <div class="main-panel">
+        <div class="dashboard-status-row">
+          <div class="status dashboard-status" id="dashboard-status" data-phase="starting" role="status"
+            aria-live="polite">
+            <span class="status-dot"></span><span id="phase-label">Preparando automação</span>
+          </div>
+          <div class="dashboard-heading-action">
+            <a class="inventory-button" id="inventory-link" aria-disabled="true" tabindex="-1"
+              title="Aguardando os dados iniciais do painel" target="_blank" rel="noopener noreferrer">
+              <span>Abrir inventário</span>
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M7 17 17 7M8 7h9v9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+                  stroke-linejoin="round" />
+              </svg>
+            </a>
+          </div>
+        </div>
+        <div class="dashboard-heading-row">
+          <div class="dashboard-heading-copy">
+            <h1 id="dashboard-title">Sua pescaria<br><em>está no ritmo.</em></h1>
+            <p class="description">Canal monitorado:
+              <a id="streamer-link" href="#" target="_blank" rel="noopener noreferrer">Carregando canal…</a>
+            </p>
+          </div>
+        </div>
+
+        <div class="timer-grid" role="group" aria-label="Próxima pesca e pausa especial">
+          <div class="timer-box">
+            <span class="timer-label" id="timer-label">Próxima pesca em</span>
+            <strong class="timer-value" id="countdown"><loading-dots
+                aria-label="Preparando automação"></loading-dots></strong>
+            <p class="timer-detail" id="wait-detail" hidden></p>
+          </div>
+          <div class="timer-box cooldown-box" id="cooldown-box" data-active="false">
+            <span class="timer-label" id="cooldown-label">Pausa especial</span>
+            <strong class="timer-value" id="cooldown-value"><loading-dots
+                aria-label="Carregando pausa especial"></loading-dots></strong>
+            <p class="timer-detail" id="cooldown-detail" hidden></p>
+          </div>
+        </div>
+
+        <div class="metrics" aria-label="Contagem da automação">
+          <div class="metric"><span class="metric-label">Tentativas</span><strong class="metric-value"
+              id="attempt-count">0</strong></div>
+          <div class="metric"><span class="metric-label">Enviadas</span><strong class="metric-value"
+              id="success-count">0</strong></div>
+          <div class="metric"><span class="metric-label">Falhas</span><strong class="metric-value"
+              id="failure-count">0</strong></div>
+        </div>
+
+        <div class="log-box">
+          <span class="metric-label">Logs</span>
+          <div class="log-list" id="automation-logs" role="log" aria-live="polite" aria-relevant="additions">
+            <div class="log-loading"><loading-dots aria-label="Aguardando logs"></loading-dots></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side-panel">
+        <span class="side-label">MONITOR LOCAL / LIVE</span>
+        <div class="orbit" aria-hidden="true">
+          <div class="orbit-ring orbit-ring--outer"><span></span></div>
+          <div class="orbit-ring orbit-ring--middle"><span></span></div>
+          <div class="orbit-ring orbit-ring--inner"><span></span></div>
+          <div class="orbit-core"><img src="/icon.png" alt=""></div>
+        </div>
+        <div class="side-copy">
+          <span class="side-label" id="cycle-label">CONTAGEM ATUAL</span>
+          <strong class="side-counter" id="current-count">#00</strong>
+        </div>
+      </aside>
+    </section>
+
+    <footer class="bottomline"><span>FISH TWISH · TWITCH CHAT AUTOMATION</span><span>Atualização local em tempo
+        real</span></footer>
+  </main>
+</body>
+
+</html>

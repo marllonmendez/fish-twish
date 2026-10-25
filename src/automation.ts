@@ -1,0 +1,125 @@
+import type { Config } from "./config.js";
+import { formatDuration, getScheduledWait } from "./scheduler.js";
+import { errorMessage, localHour } from "./utils.js";
+import { send } from "./commands/send.js";
+
+export type AutomationPhase =
+  | "starting"
+  | "authorizing"
+  | "sending"
+  | "waiting"
+  | "cooldown"
+  | "stopped"
+  | "error";
+
+export type AutomationState = {
+  phase: AutomationPhase;
+  streamerLogin: string;
+  viewerLogin: string | null;
+  intervalMinutes: number;
+  cooldownEveryAttempts: number;
+  attemptCount: number;
+  sentSuccess: number;
+  sentFail: number;
+  nextRunAt: number | null;
+  lastResult: string;
+  logs: AutomationLog[];
+};
+
+export type AutomationLog = { id: number; text: string };
+
+type StatusUpdate = (patch: Partial<AutomationState>) => void;
+
+export function createAutomation(config: Config, updateStatus: StatusUpdate) {
+  let timer: NodeJS.Timeout | undefined;
+  let sentSuccess = 0;
+  let sentFail = 0;
+  let attemptCount = 0;
+  let startedAt: number | undefined;
+  let running = false;
+  let logs: AutomationLog[] = [];
+  let nextLogId = 1;
+
+  const appendLog = (text: string, isError = false) => {
+    logs = [...logs, { id: nextLogId++, text }].slice(-100);
+    updateStatus({ logs });
+    if (isError) console.error(text);
+    else console.log(text);
+  };
+
+  const sendOnce = async () => {
+    const count = ++attemptCount;
+    updateStatus({ phase: "sending", attemptCount: count, nextRunAt: null });
+
+    try {
+      const result = await send(config, count);
+      if (result.isSent) {
+        sentSuccess++;
+        const sentAt = localHour();
+        appendLog(`✅ [#${count}] Mensagem enviada às ${sentAt}`);
+        updateStatus({
+          sentSuccess,
+          lastResult: `Mensagem enviada às ${sentAt}.`,
+          viewerLogin: config.twitchUser ?? result.viewerLogin,
+        });
+      } else {
+        sentFail++;
+        const reason = result.dropReason ?? "motivo não informado";
+        appendLog(`❌ [#${count}] A Twitch não enviou a mensagem: ${reason}.`, true);
+        updateStatus({
+          sentFail,
+          lastResult: `A Twitch não enviou a mensagem: ${reason}.`,
+          viewerLogin: config.twitchUser ?? result.viewerLogin,
+        });
+      }
+    } catch (error) {
+      sentFail++;
+      const message = `Falha ao enviar: ${errorMessage(error)}`;
+      appendLog(`❌ [#${count}] ${message}`, true);
+      updateStatus({ sentFail, lastResult: message, viewerLogin: config.twitchUser ?? null });
+    }
+  };
+
+  const scheduleNext = () => {
+    if (!running) return;
+    const wait = getScheduledWait(attemptCount, config.intervalMinutes);
+    const nextRunAt = Date.now() + wait.delayMs;
+
+    if (wait.kind === "cooldown") {
+      updateStatus({ phase: "cooldown", nextRunAt });
+      appendLog(`⏸️ Cooldown de ${formatDuration(wait.delayMs)} após ${attemptCount} execuções. 🐟 Aguarde, por favor.`);
+    } else {
+      updateStatus({ phase: "waiting", nextRunAt });
+      appendLog(`⏱️ Próximo envio em ${formatDuration(wait.delayMs)}.`);
+    }
+    console.log();
+
+    timer = setTimeout(async () => {
+      await sendOnce();
+      scheduleNext();
+    }, wait.delayMs);
+  };
+
+  return {
+    async start() {
+      if (running) return;
+      running = true;
+      startedAt = Date.now();
+      appendLog("🐟 Pescando...");
+      console.log();
+      await sendOnce();
+      scheduleNext();
+    },
+    stop() {
+      if (!running) return;
+      running = false;
+      clearTimeout(timer);
+      updateStatus({ phase: "stopped", nextRunAt: null, lastResult: "Automação encerrada pelo usuário." });
+      console.log();
+      appendLog("🐟 Pesca encerrada.");
+      appendLog(`🎣 Fisgadas: ${sentSuccess}`);
+      if (sentFail > 0) appendLog(`🪤 Iscas perdidas: ${sentFail}`);
+      appendLog(`⏱️ Duração total: ${formatDuration(Date.now() - (startedAt ?? Date.now()))}`);
+    },
+  };
+}

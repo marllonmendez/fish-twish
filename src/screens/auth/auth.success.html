@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17151b">
+  <link rel="icon" href="{{FAVICON_HREF}}" sizes="any">
+  <link rel="stylesheet" href="/theme.css">
+  <title>Fish Twish</title>
+</head>
+<body>
+  <main class="shell success">
+    <header class="masthead">
+      <div class="wordmark">
+        <span class="fishmark"><img src="/icon.png" alt="" aria-hidden="true"></span>
+        <span>FISH TWISH</span>
+      </div>
+      <span class="edition">LOCAL AUTH · 01</span>
+    </header>
+
+    <section class="card" aria-labelledby="page-title">
+      <div class="main-panel">
+        <div class="status"><span class="status-dot"></span>Autorização concluída</div>
+        <h1 id="page-title">Tudo pronto<br><em>para pescar.</em></h1>
+        <p class="description">A conta Twitch foi autorizada e os tokens foram salvos nesta máquina. A automação já pode usar esta sessão.</p>
+        <ol class="steps">
+          <li><span class="step-number">01</span><span>Conta Twitch autorizada</span><span class="step-check" aria-label="Concluído">✓</span></li>
+          <li><span class="step-number">02</span><span>Tokens salvos localmente</span><span class="step-check" aria-label="Concluído">✓</span></li>
+        </ol>
+        {{DASHBOARD_ACTION}}
+      </div>
+      <aside class="side-panel">
+        <span class="side-label">SESSÃO LOCAL / OK</span>
+        <div class="orbit" aria-hidden="true"><div class="orbit-core">✓</div></div>
+        <div class="side-copy">
+          <span class="side-label">PRÓXIMO PASSO</span>
+          <strong>{{SIDE_TITLE}}</strong>
+          <p>{{NEXT_STEP}}</p>
+        </div>
+      </aside>
+    </section>
+
+    <footer class="bottomline"><span>FISH TWISH · TWITCH CHAT AUTOMATION</span><span>Conectado</span></footer>
+  </main>
+</body>
+</html>

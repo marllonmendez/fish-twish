@@ -5,6 +5,7 @@ export type Config = {
   clientId: string;
   clientSecret: string;
   streamerLogin: string;
+  twitchUser: string | undefined;
   redirectUri: string;
   scope: string;
   twitchIdUrl: string;
@@ -55,6 +56,7 @@ export async function loadConfig(): Promise<Config> {
     clientId: get("TWITCH_CLIENT_ID")!,
     clientSecret: get("TWITCH_CLIENT_SECRET")!,
     streamerLogin: get("TWITCH_STREAMER_LOGIN")!,
+    twitchUser: get("TWITCH_USER")?.trim().toLowerCase() || undefined,
     redirectUri: get("TWITCH_REDIRECT_URI")!,
     scope: get("TWITCH_SCOPE")!,
     twitchIdUrl: get("TWITCH_ID_URL")!,

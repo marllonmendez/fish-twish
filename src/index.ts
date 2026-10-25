@@ -5,7 +5,9 @@ import { errorMessage } from "./utils.js";
 
 const commands: Record<string, () => Promise<void>> = {
   auth,
-  send: () => send(),
+  send: async () => {
+    await send();
+  },
   dev,
 };
 

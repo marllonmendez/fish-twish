@@ -24,6 +24,16 @@ export async function saveTokens(tokens: TokenSet) {
   await writeFile(TOKENS_PATH, `${JSON.stringify(tokens, null, 2)}\n`, { mode: 0o600 });
 }
 
+export async function hasSavedTokens() {
+  try {
+    const tokens = JSON.parse(await readFile(TOKENS_PATH, "utf8")) as Partial<TokenSet> | null;
+    return Boolean(tokens?.access_token && tokens?.refresh_token);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT" || error instanceof SyntaxError) return false;
+    throw error;
+  }
+}
+
 async function loadTokens(): Promise<TokenSet> {
   try {
     return JSON.parse(await readFile(TOKENS_PATH, "utf8")) as TokenSet;

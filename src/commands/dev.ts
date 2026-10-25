@@ -1,35 +1,70 @@
 import { loadConfig } from "../config.js";
+import { openBrowser } from "../browser.js";
+import { createAutomation } from "../automation.js";
+import { COOLDOWN_EVERY_ATTEMPTS } from "../scheduler.js";
+import { DASHBOARD_URL, startDashboard } from "../screens/dashboard/dashboard.server.js";
 import { errorMessage } from "../utils.js";
-import { send } from "./send.js";
+import { hasSavedTokens } from "../tokens.js";
+import { auth } from "./auth.js";
 
 export async function dev() {
   const config = await loadConfig();
-  let sending = false;
+  const hasTokens = await hasSavedTokens();
+  const callbackPort = Number(new URL(config.redirectUri).port || 80);
+  const authenticateBeforeDashboard = !hasTokens && callbackPort === 3000;
 
-  const sendOnce = async () => {
-    if (sending) {
-      console.warn("Envio anterior ainda está em andamento; esta execução será ignorada.");
-      return;
-    }
-    sending = true;
+  if (authenticateBeforeDashboard) {
+    console.log(`🐟 O painel ficará disponível em ${DASHBOARD_URL} após a autorização.\n`);
+    await auth({ config, dashboardUrl: DASHBOARD_URL });
+  }
+
+  const dashboard = await startDashboard({
+    phase: "starting",
+    streamerLogin: config.streamerLogin,
+    viewerLogin: config.twitchUser ?? null,
+    intervalMinutes: config.intervalMinutes,
+    cooldownEveryAttempts: COOLDOWN_EVERY_ATTEMPTS,
+    attemptCount: 0,
+    sentSuccess: 0,
+    sentFail: 0,
+    nextRunAt: null,
+    lastResult: "Aguardando o primeiro envio.",
+    logs: [],
+  });
+  const automation = createAutomation(config, dashboard.update);
+  let stopping = false;
+
+  const stop = async () => {
+    if (stopping) return;
+    stopping = true;
+    dashboard.update({ phase: "stopped", nextRunAt: null, lastResult: "Automação encerrada pelo usuário." });
+    automation.stop();
     try {
-      await send(config);
+      await dashboard.close();
     } catch (error) {
-      console.error(`Falha ao enviar: ${errorMessage(error)}`);
-    } finally {
-      sending = false;
+      console.error(`Falha ao encerrar o painel: ${errorMessage(error)}`);
     }
-  };
-
-  console.log(`Envio periódico ativado: mensagem imediata e depois a cada ${config.intervalMinutes} minuto(s).`);
-  await sendOnce();
-  const timer = setInterval(() => void sendOnce(), config.intervalMinutes * 60_000);
-
-  const stop = () => {
-    clearInterval(timer);
-    console.log("Automação encerrada.");
     process.exit(0);
   };
-  process.once("SIGINT", stop);
-  process.once("SIGTERM", stop);
+
+  process.once("SIGINT", () => void stop());
+  process.once("SIGTERM", () => void stop());
+
+  try {
+    if (hasTokens) {
+      console.log(`🐟 Painel da automação: ${dashboard.url}\n`);
+      openBrowser(dashboard.url);
+    } else {
+      console.log(`🐟 Painel da automação: ${dashboard.url}\n`);
+      if (!authenticateBeforeDashboard) {
+        await auth({ config, dashboardUrl: dashboard.url });
+      }
+    }
+
+    await automation.start();
+  } catch (error) {
+    dashboard.update({ phase: "error", nextRunAt: null, lastResult: errorMessage(error) });
+    await dashboard.close();
+    throw error;
+  }
 }
