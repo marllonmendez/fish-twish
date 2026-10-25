@@ -1,7 +1,7 @@
 import { openBrowser } from "../browser.js";
 import type { AutomationLog, AutomationState } from "../automation.js";
 import { COOLDOWN_EVERY_ATTEMPTS } from "../scheduler.js";
-import { DASHBOARD_URL, startDashboard } from "../screens/dashboard/dashboard.server.js";
+import { startDashboard } from "../screens/dashboard/dashboard.server.js";
 import { errorMessage, localHour } from "../utils.js";
 
 const SIMULATION_STEP_MS = 10_000;
@@ -16,7 +16,7 @@ export async function test() {
     { id: 1, text: "🧪 Simulação de pesca..." },
   ];
   let nextLogId = 2;
-  let updateStatus: (patch: Partial<AutomationState>) => void = () => {};
+  let updateStatus: (patch: Partial<AutomationState>) => void = () => { };
 
   const appendLog = (text: string) => {
     logs.push({ id: nextLogId++, text });
@@ -32,7 +32,7 @@ export async function test() {
     const nextRunAt = Date.now() + SIMULATION_STEP_MS;
     updateStatus({ phase, nextRunAt });
     if (logCountdown) {
-      appendLog("⏱️ Próxima pesca simulada em 10s.");
+      appendLog("⏱️ Próximo envio simulado em 10s.");
       console.log();
     }
 
@@ -57,7 +57,7 @@ export async function test() {
 
       sentSuccess++;
       const completedAt = localHour();
-      appendLog(`✅ [#${count}] Ciclo simulado concluído às ${completedAt}.`);
+      appendLog(`✅ [#${count}] Mensagem simulada às ${completedAt}.`);
       updateStatus({
         sentSuccess,
         lastResult: "Ciclo simulado concluído; nenhuma mensagem foi enviada.",
@@ -110,9 +110,8 @@ export async function test() {
   process.once("SIGINT", () => void stop());
   process.once("SIGTERM", () => void stop());
 
+  console.log(`🚀 Painel da automação: ${dashboard.url}\n`);
   console.log("🧪 Simulação de pesca...\n");
-  console.log(`Painel de demonstração: ${dashboard.url}`);
-  console.log();
   openBrowser(dashboard.url);
   scheduleNext(false);
 }
