@@ -94,7 +94,7 @@ export function createAutomation(config: Config, updateStatus: StatusUpdate) {
 
     if (wait.kind === "cooldown") {
       updateStatus({ phase: "cooldown", nextRunAt });
-      appendLog(`⏸️ Cooldown de ${formatDuration(wait.delayMs)} após ${attemptCount} execuções. 🐟 Aguarde, por favor.`);
+      appendLog(`⏸️ Cooldown de ${formatDuration(wait.delayMs)} após ${attemptCount} execuções.`);
     } else {
       updateStatus({ phase: "waiting", nextRunAt });
       appendLog(`⏱️ Próximo envio em ${formatDuration(wait.delayMs)}.`);

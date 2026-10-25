@@ -1,14 +1,12 @@
 const MINUTE_MS = 60_000;
 const MAX_INTERVAL_JITTER_MS = 2 * MINUTE_MS;
 export const COOLDOWN_EVERY_ATTEMPTS = 10;
-const MIN_COOLDOWN_MS = MINUTE_MS;
 
 export type ScheduledWait = {
   kind: "interval" | "cooldown";
   delayMs: number;
 };
 
-/** Chooses the normal interval or a cooldown after every ten attempts. */
 export function getScheduledWait(
   attemptCount: number,
   intervalMinutes: number,
@@ -16,21 +14,8 @@ export function getScheduledWait(
 ): ScheduledWait {
   const isCooldown =
     attemptCount > 0 && attemptCount % COOLDOWN_EVERY_ATTEMPTS === 0;
-
-  if (isCooldown) {
-    // Keep the upper bound in whole minutes, rounding half intervals down.
-    // For intervals under two minutes, use a one-minute cooldown as the minimum.
-    const maxCooldownMinutes = Math.max(1, Math.floor(intervalMinutes / 2));
-    const maxCooldownMs = maxCooldownMinutes * MINUTE_MS;
-    return {
-      kind: "cooldown",
-      delayMs:
-        MIN_COOLDOWN_MS + random() * (maxCooldownMs - MIN_COOLDOWN_MS),
-    };
-  }
-
   return {
-    kind: "interval",
+    kind: isCooldown ? "cooldown" : "interval",
     delayMs: intervalMinutes * MINUTE_MS + random() * MAX_INTERVAL_JITTER_MS,
   };
 }

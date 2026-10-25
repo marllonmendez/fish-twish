@@ -59,7 +59,7 @@ No modo de simulação, o painel alterna entre uma contagem de 10 segundos e um 
 | `TWITCH_INTERVAL_MINUTES` | Não | Intervalo do comando `dev`, em minutos. Padrão: `10`. |
 | `TWITCH_MESSAGE` | Não | Mensagem enviada. Padrão: `$pescar`. |
 
-No comando `dev`, cada intervalo de envio usa o valor de `TWITCH_INTERVAL_MINUTES` mais um jitter aleatório de até 2 minutos. Depois de cada 10 tentativas (incluindo as que falham), o envio seguinte aguarda um cooldown aleatório entre 1 minuto e metade do intervalo configurado. O limite máximo do cooldown é arredondado para baixo em minutos; para intervalos abaixo de 2 minutos, o cooldown fica em 1 minuto.
+No comando `dev`, cada intervalo de envio usa o valor de `TWITCH_INTERVAL_MINUTES` mais um jitter aleatório de até 2 minutos. Depois de cada 10 tentativas (incluindo as que falham), o cooldown usa o mesmo intervalo configurado e o mesmo jitter.
 
 O painel é servido em `http://localhost:3000/dashboard` enquanto `npm run dev` estiver ativo. As rotas `/` e `/auth` redirecionam para o painel. Ele mostra o histórico da automação, as contagens e uma contagem regressiva para o próximo envio. Os registros antigos são carregados ao rolar até o início do histórico e continuam disponíveis após atualizar a página enquanto o processo estiver ativo. O botão **Pescar agora** envia o comando imediatamente e reinicia o intervalo automático, inclusive durante o cooldown. O botão **Abrir inventário** leva ao inventário do jogador no Twish. Ao iniciar sem tokens, a autorização termina primeiro e o botão da página de sucesso abre o painel.
 
