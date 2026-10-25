@@ -11,7 +11,7 @@ export async function send(config?: Config, count?: number) {
   const prefix = count !== undefined ? `[#${count}]` : "";
 
   if (result.isSent) {
-    console.log(`✅ ${prefix} Mensagem "${config.message}" enviada para ${result.streamerLogin} às ${localHour()}`);
+    console.log(`✅ ${prefix} Mensagem enviada às ${localHour()}`);
   } else {
     console.error(`❌ ${prefix} A Twitch recebeu a solicitação, mas não enviou a mensagem: ${result.dropReason ?? "motivo não informado"}`);
   }

@@ -10,7 +10,7 @@ Aplicação local em TypeScript que autoriza uma conta Twitch e envia uma mensag
 
 ## Configuração
 
-1. Registre o app na Twitch e configure a URL OAuth exatamente como `TWITCH_REDIRECT_URI` em `.env.example` (por padrão, `http://localhost:3000/callback`).
+1. Registre o app na Twitch e configure a URL OAuth exatamente como `TWITCH_REDIRECT_URI` em `.env.example` (por padrão, `http://localhost:8080/callback`).
 2. Gere um Client Secret em **Manage → New Secret**. O Client ID pode ficar no arquivo de exemplo; o Client Secret deve ser mantido privado.
 3. Copie `.env.example` para `.env` e preencha as configurações. No PowerShell:
 
@@ -31,7 +31,7 @@ Aplicação local em TypeScript que autoriza uma conta Twitch e envia uma mensag
    npm run auth
    ```
 
-   O navegador abrirá a tela oficial da Twitch. Entre na conta que enviará a mensagem e autorize o escopo configurado em `TWITCH_SCOPE`. O callback local salva os tokens em `.twitch-tokens.json`.
+   O navegador abrirá a tela oficial da Twitch. Entre na conta que enviará a mensagem e autorize o escopo configurado em `TWITCH_SCOPE`. O callback local salva os tokens em `.twitch-tokens.json`. Esse passo é opcional: `npm run dev` inicia a autorização automaticamente quando ainda não há tokens locais.
 
 ## Comandos
 
@@ -39,7 +39,7 @@ Aplicação local em TypeScript que autoriza uma conta Twitch e envia uma mensag
 | --- | --- |
 | `npm run auth` | Inicia o OAuth e salva os tokens localmente. |
 | `npm run send` | Envia uma mensagem uma vez ao canal configurado. |
-| `npm run dev` | Envia a mensagem ao iniciar e repete no intervalo configurado. Encerre com `Ctrl+C`. |
+| `npm run dev` | Abre o painel local, envia a mensagem ao iniciar e repete no intervalo configurado. Se não houver tokens, inicia a autorização. A cada 10 tentativas, faz um cooldown. Encerre com `Ctrl+C`. |
 
 ## Variáveis de ambiente
 
@@ -55,6 +55,10 @@ Aplicação local em TypeScript que autoriza uma conta Twitch e envia uma mensag
 | `TWITCH_INTERVAL_MINUTES` | Não | Intervalo do comando `dev`, em minutos. Padrão: `10`. |
 | `TWITCH_MESSAGE` | Não | Mensagem enviada. Padrão: `$pescar`. |
 
+No comando `dev`, cada intervalo de envio usa o valor de `TWITCH_INTERVAL_MINUTES` mais um jitter aleatório de até 2 minutos. Depois de cada 10 tentativas (incluindo as que falham), o envio seguinte aguarda um cooldown aleatório entre 1 minuto e metade do intervalo configurado. O limite máximo do cooldown é arredondado para baixo em minutos; para intervalos abaixo de 2 minutos, o cooldown fica em 1 minuto.
+
+O painel é servido em `http://localhost:3000/` enquanto `npm run dev` estiver ativo. Ele mostra a mensagem, o resultado mais recente, as contagens e uma contagem regressiva para o próximo envio; os logs continuam no terminal. Ao iniciar sem tokens, a autorização termina primeiro e o botão da página de sucesso abre o painel.
+
 As variáveis definidas no ambiente do processo têm prioridade sobre as do arquivo `.env`.
 
 ## Estrutura do código
@@ -63,19 +67,35 @@ As variáveis definidas no ambiente do processo têm prioridade sobre as do arqu
 src/
 ├── index.ts             # seleciona e executa o comando
 ├── config.ts            # carrega e valida o .env
+├── automation.ts        # controla envios, contagens e esperas da automação
+├── browser.ts           # abre URLs no navegador padrão
+├── assets/
+│   └── favicon.ico      # ícone do peixe nas abas do navegador
+├── screens/
+│   ├── screen-renderer.ts # carrega as views, o CSS e o ícone
+│   ├── auth/
+│   │   ├── auth.error.html   # erro da autorização
+│   │   ├── auth.success.html # confirmação da autorização
+│   │   └── auth.server.ts    # callback OAuth local
+│   └── dashboard/
+│       ├── dashboard.view.html       # painel local de acompanhamento
+│       ├── dashboard.viewModel.js   # atualiza estado e contagem regressiva
+│       └── dashboard.server.ts       # serve o painel e estado em localhost
+├── theme/
+│   └── index.css        # estilos globais compartilhados
 ├── paths.ts             # define caminhos locais do projeto e dos tokens
 ├── http.ts              # trata respostas HTTP da Twitch
 ├── tokens.ts            # troca, valida, renova e salva tokens
 ├── twitch-api.ts        # consulta usuários e envia mensagens à Helix
-├── oauth-server.ts      # callback OAuth local e abertura do navegador
+├── scheduler.ts         # política de intervalos, cooldowns e formatação de duração
 ├── utils.ts             # utilitários compartilhados
 └── commands/
     ├── auth.ts          # comando de autorização
     ├── send.ts          # envio único e saída no terminal
-    └── dev.ts           # envio periódico
+    └── dev.ts           # inicia o painel, autentica se necessário e inicia a automação
 ```
 
-Cada módulo concentra uma responsabilidade. `twitch-api.ts` retorna o resultado do envio; os comandos cuidam das mensagens no terminal.
+Cada módulo concentra uma responsabilidade. `twitch-api.ts` retorna o resultado do envio; os comandos cuidam das mensagens no terminal. A página do navegador confirma sucesso somente depois da troca e do salvamento dos tokens.
 
 ## Segurança e hospedagem
 

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17151b">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="stylesheet" href="/theme.css">
+  <script src="/dashboard.viewModel.js" defer></script>
+  <title>Fish Twitch</title>
+</head>
+
+<body>
+  <main class="shell dashboard">
+    <header class="masthead">
+      <div class="wordmark">
+        <span class="fishmark"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M3 12c2.5-4 6-6 10-6 2.2 0 4.2.7 6 2l3-2v12l-3-2c-1.8 1.3-3.8 2-6 2-4 0-7.5-2-10-6Z"
+              stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+            <circle cx="15" cy="10" r="1" fill="currentColor" />
+            <path d="M8 9.5c1 1.5 1 3.5 0 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg></span>
+        <span>FISH WISH</span>
+      </div>
+      <span class="edition">PAINEL DE PESCA · LIVE</span>
+    </header>
+
+    <section class="card dashboard-card" aria-labelledby="dashboard-title">
+      <div class="main-panel">
+        <div class="status dashboard-status" id="dashboard-status" data-phase="starting" role="status"
+          aria-live="polite">
+          <span class="status-dot"></span><span id="phase-label">Preparando automação</span>
+        </div>
+        <h1 id="dashboard-title">Sua pescaria<br><em>está no ritmo.</em></h1>
+        <p class="description">Canal monitorado:
+          <a id="streamer-link" href="#" target="_blank" rel="noopener noreferrer">Carregando canal…</a>
+        </p>
+
+        <div class="timer-grid" role="group" aria-label="Próxima pesca e pausa especial">
+          <div class="timer-box">
+            <span class="timer-label" id="timer-label">Próxima pesca em</span>
+            <strong class="timer-value" id="countdown">—:——</strong>
+            <p class="timer-detail" id="wait-detail" hidden></p>
+          </div>
+          <div class="timer-box cooldown-box" id="cooldown-box" data-active="false">
+            <span class="timer-label" id="cooldown-label">Pausa especial</span>
+            <strong class="timer-value" id="cooldown-value">—/—</strong>
+            <p class="timer-detail" id="cooldown-detail">Aguardando estado da automação.</p>
+          </div>
+        </div>
+
+        <div class="metrics" aria-label="Contagem da automação">
+          <div class="metric"><span class="metric-label">Tentativas</span><strong class="metric-value"
+              id="attempt-count">0</strong></div>
+          <div class="metric"><span class="metric-label">Enviadas</span><strong class="metric-value"
+              id="success-count">0</strong></div>
+          <div class="metric"><span class="metric-label">Falhas</span><strong class="metric-value"
+              id="failure-count">0</strong></div>
+        </div>
+
+        <div class="message-box"><span class="metric-label">Mensagem configurada</span><code class="message-value"
+            id="message-value">—</code></div>
+        <p class="last-result" id="last-result" aria-live="polite">Aguardando o primeiro envio.</p>
+      </div>
+
+      <aside class="side-panel">
+        <span class="side-label">MONITOR LOCAL / LIVE</span>
+        <div class="orbit" aria-hidden="true">
+          <div class="orbit-core">🐟</div>
+        </div>
+        <div class="side-copy">
+          <span class="side-label" id="cycle-label">CONTAGEM ATUAL</span>
+          <strong class="side-counter" id="current-count">#00</strong>
+        </div>
+      </aside>
+    </section>
+
+    <footer class="bottomline"><span>FISH TWISH · TWITCH CHAT AUTOMATION</span><span>Atualização local em tempo
+        real</span></footer>
+  </main>
+</body>
+
+</html>

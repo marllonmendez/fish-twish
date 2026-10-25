@@ -1,11 +1,11 @@
 import { randomBytes } from "node:crypto";
-import { loadConfig } from "../config.js";
-import { waitForOAuthCode } from "../oauth-server.js";
+import { loadConfig, type Config } from "../config.js";
+import { waitForOAuthCode } from "../screens/auth/auth.server.js";
 import { exchangeCode, saveTokens } from "../tokens.js";
 import { errorMessage } from "../utils.js";
 
-export async function auth() {
-  const config = await loadConfig();
+export async function auth(options: { config?: Config; dashboardUrl?: string } = {}) {
+  const config = options.config ?? await loadConfig();
   const { clientId, redirectUri, scope, twitchIdUrl } = config;
 
   const callback = new URL(redirectUri);
@@ -23,18 +23,26 @@ export async function auth() {
     state,
   }).toString();
 
-  const code = await waitForOAuthCode(redirectUri, state, authorizeUrl.toString());
+  const oauthCallback = await waitForOAuthCode(
+    redirectUri,
+    state,
+    authorizeUrl.toString(),
+    options.dashboardUrl,
+  );
 
   try {
-    const tokens = await exchangeCode(code, config);
+    const tokens = await exchangeCode(oauthCallback.code, config);
 
     const granted = new Set(tokens.scope);
     const missingScopes = scope.split(/\s+/).filter((item) => !granted.has(item));
     if (missingScopes.length > 0) throw new Error(`O token não contém o escopo ${missingScopes.join(", ")}.`);
 
     await saveTokens(tokens);
+    await oauthCallback.succeed();
     console.log("Autorização concluída. Tokens salvos em .twitch-tokens.json (arquivo ignorado pelo Git).");
   } catch (error) {
-    throw new Error(`Falha ao trocar o código por token: ${errorMessage(error)}`);
+    const message = `Falha ao concluir a autorização: ${errorMessage(error)}`;
+    await oauthCallback.fail(message);
+    throw new Error(message);
   }
 }
