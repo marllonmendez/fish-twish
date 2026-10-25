@@ -14,6 +14,11 @@ export type Dashboard = {
 const DASHBOARD_HOST = "localhost";
 const DASHBOARD_PORT = 3000;
 export const DASHBOARD_URL = `http://${DASHBOARD_HOST}:${DASHBOARD_PORT}/dashboard`;
+const STATUS_LOG_LIMIT = 100;
+
+function isLogContinuation(text: string) {
+  return text.startsWith("⏱") || text.startsWith("⏸");
+}
 
 function redirect(serverResponse: import("node:http").ServerResponse, location: string) {
   serverResponse
@@ -49,12 +54,33 @@ function respond(
     .end(body);
 }
 
-export async function startDashboard(initialState: DashboardState): Promise<Dashboard> {
+export async function startDashboard(
+  initialState: DashboardState,
+  sendNow: () => Promise<boolean>,
+): Promise<Dashboard> {
   return new Promise((resolve, reject) => {
     let state = initialState;
     const server: Server = createServer(async (request, response) => {
+      const requestUrl = new URL(request.url ?? "/", "http://127.0.0.1");
+      const pathname = requestUrl.pathname;
+
+      if (request.method === "POST" && pathname === "/api/fish-now") {
+        if (request.headers.origin !== new URL(DASHBOARD_URL).origin) {
+          return respond(response, 403, JSON.stringify({ message: "Origem da solicitação inválida." }), "application/json");
+        }
+        try {
+          const accepted = await sendNow();
+          if (!accepted) {
+            return respond(response, 409, JSON.stringify({ message: "Já há um envio em andamento ou a automação foi encerrada." }), "application/json");
+          }
+          return respond(response, 202, JSON.stringify({ accepted: true }), "application/json");
+        } catch (error) {
+          console.error(`Falha ao iniciar pesca manual: ${error instanceof Error ? error.message : error}`);
+          return respond(response, 500, JSON.stringify({ message: "Não foi possível iniciar a pesca manual." }), "application/json");
+        }
+      }
+
       if (request.method !== "GET") return respond(response, 405, "Method not allowed", "text/plain");
-      const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
 
       try {
         if (pathname === "/" || pathname === "/auth" || pathname === "/auth/") {
@@ -85,8 +111,40 @@ export async function startDashboard(initialState: DashboardState): Promise<Dash
         console.error(`Falha ao carregar recurso do painel: ${error instanceof Error ? error.message : error}`);
         return respond(response, 500, "Unable to load dashboard asset", "text/plain");
       }
+      if (pathname === "/api/logs") {
+        const beforeIdValue = requestUrl.searchParams.get("beforeId");
+        const limitValue = Number(requestUrl.searchParams.get("limit") ?? "100");
+        const beforeId = Number(beforeIdValue);
+        if (
+          beforeIdValue === null ||
+          !Number.isSafeInteger(beforeId) ||
+          !Number.isSafeInteger(limitValue) ||
+          limitValue < 1
+        ) {
+          return respond(response, 400, JSON.stringify({ message: "Cursor ou limite inválido." }), "application/json");
+        }
+
+        const olderLogs = state.logs.filter((entry) => entry.id < beforeId);
+        const limit = Math.min(limitValue, 100);
+        let startIndex = Math.max(0, olderLogs.length - limit);
+        if (startIndex > 0 && isLogContinuation(olderLogs[startIndex].text)) startIndex--;
+        const logs = olderLogs.slice(startIndex);
+        return respond(
+          response,
+          200,
+          JSON.stringify({ logs, hasMore: startIndex > 0 }),
+          "application/json",
+        );
+      }
       if (pathname === "/api/status") {
-        return respond(response, 200, JSON.stringify(state), "application/json");
+        let startIndex = Math.max(0, state.logs.length - STATUS_LOG_LIMIT);
+        if (startIndex > 0 && isLogContinuation(state.logs[startIndex].text)) startIndex--;
+        return respond(
+          response,
+          200,
+          JSON.stringify({ ...state, logs: state.logs.slice(startIndex) }),
+          "application/json",
+        );
       }
       return respond(response, 404, "Not found", "text/plain");
     });

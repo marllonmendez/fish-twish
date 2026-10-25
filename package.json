@@ -1,12 +1,13 @@
 {
   "name": "fish-twish",
-  "version": "2.1.2",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "auth": "tsx src/index.ts auth",
     "send": "tsx src/index.ts send",
-    "dev": "tsx src/index.ts dev"
+    "dev": "tsx src/index.ts dev",
+    "test": "tsx src/index.ts test"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

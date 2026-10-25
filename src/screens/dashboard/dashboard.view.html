@@ -19,7 +19,7 @@
         <span class="fishmark"><img src="/icon.png" alt="" aria-hidden="true"></span>
         <span>FISH TWISH</span>
       </div>
-      <span class="edition">PAINEL DE PESCA · LIVE</span>
+      <span class="edition" id="edition-label">PAINEL DE PESCA · LIVE</span>
     </header>
 
     <section class="card dashboard-card" aria-labelledby="dashboard-title">
@@ -30,6 +30,13 @@
             <span class="status-dot"></span><span id="phase-label">Preparando automação</span>
           </div>
           <div class="dashboard-heading-action">
+            <button class="fish-now-button" id="fish-now-button" type="button" disabled>
+              <span id="fish-now-label">Pescar agora</span>
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M3 12c2.1-3 5-4.5 8.5-4.5s6.4 1.5 9.5 4.5c-3.1 3-6 4.5-9.5 4.5S5.1 15 3 12Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                <path d="m3 12-2.5-4v8L3 12Zm8.5-2h.01M14 7c.8-1.4 2-2 3.5-2M14 17c.8 1.4 2 2 3.5 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
             <a class="inventory-button" id="inventory-link" aria-disabled="true" tabindex="-1"
               title="Aguardando os dados iniciais do painel" target="_blank" rel="noopener noreferrer">
               <span>Abrir inventário</span>
@@ -43,7 +50,7 @@
         <div class="dashboard-heading-row">
           <div class="dashboard-heading-copy">
             <h1 id="dashboard-title">Sua pescaria<br><em>está no ritmo.</em></h1>
-            <p class="description">Canal monitorado:
+            <p class="description"><span id="channel-description-label">Canal monitorado:</span>
               <a id="streamer-link" href="#" target="_blank" rel="noopener noreferrer">Carregando canal…</a>
             </p>
           </div>
@@ -67,7 +74,7 @@
         <div class="metrics" aria-label="Contagem da automação">
           <div class="metric"><span class="metric-label">Tentativas</span><strong class="metric-value"
               id="attempt-count">0</strong></div>
-          <div class="metric"><span class="metric-label">Enviadas</span><strong class="metric-value"
+          <div class="metric"><span class="metric-label" id="success-label">Enviadas</span><strong class="metric-value"
               id="success-count">0</strong></div>
           <div class="metric"><span class="metric-label">Falhas</span><strong class="metric-value"
               id="failure-count">0</strong></div>
@@ -75,7 +82,8 @@
 
         <div class="log-box">
           <span class="metric-label">Logs</span>
-          <div class="log-list" id="automation-logs" role="log" aria-live="polite" aria-relevant="additions">
+          <div class="log-list" id="automation-logs" role="log" tabindex="0" aria-live="polite"
+            aria-label="Histórico da automação" aria-relevant="additions">
             <div class="log-loading"><loading-dots aria-label="Aguardando logs"></loading-dots></div>
           </div>
         </div>

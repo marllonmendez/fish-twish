@@ -40,6 +40,9 @@ Aplicação local em TypeScript que autoriza uma conta Twitch e envia uma mensag
 | `npm run auth` | Inicia o OAuth e salva os tokens localmente. |
 | `npm run send` | Envia uma mensagem uma vez ao canal configurado. |
 | `npm run dev` | Abre o painel local, envia a mensagem ao iniciar e repete no intervalo configurado. Se não houver tokens, inicia a autorização. A cada 10 tentativas, faz um cooldown. Encerre com `Ctrl+C`. |
+| `npm run test` | Abre o painel em modo de simulação, sem autenticar nem enviar mensagens. |
+
+No modo de simulação, o painel alterna entre uma contagem de 10 segundos e um envio fictício com loading de 10 segundos. O botão **Pescar agora** também inicia esse ciclo imediatamente e reinicia a contagem ao final. A cada 10 tentativas simuladas, o painel mostra uma pausa de demonstração de 10 segundos. Encerre com `Ctrl+C`.
 
 ## Variáveis de ambiente
 
@@ -58,7 +61,7 @@ Aplicação local em TypeScript que autoriza uma conta Twitch e envia uma mensag
 
 No comando `dev`, cada intervalo de envio usa o valor de `TWITCH_INTERVAL_MINUTES` mais um jitter aleatório de até 2 minutos. Depois de cada 10 tentativas (incluindo as que falham), o envio seguinte aguarda um cooldown aleatório entre 1 minuto e metade do intervalo configurado. O limite máximo do cooldown é arredondado para baixo em minutos; para intervalos abaixo de 2 minutos, o cooldown fica em 1 minuto.
 
-O painel é servido em `http://localhost:3000/dashboard` enquanto `npm run dev` estiver ativo. As rotas `/` e `/auth` redirecionam para o painel. Ele mostra o histórico recente da automação, as contagens e uma contagem regressiva para o próximo envio. O botão **Abrir inventário** leva ao inventário do jogador no Twish. Ao iniciar sem tokens, a autorização termina primeiro e o botão da página de sucesso abre o painel.
+O painel é servido em `http://localhost:3000/dashboard` enquanto `npm run dev` estiver ativo. As rotas `/` e `/auth` redirecionam para o painel. Ele mostra o histórico da automação, as contagens e uma contagem regressiva para o próximo envio. Os registros antigos são carregados ao rolar até o início do histórico e continuam disponíveis após atualizar a página enquanto o processo estiver ativo. O botão **Pescar agora** envia o comando imediatamente e reinicia o intervalo automático, inclusive durante o cooldown. O botão **Abrir inventário** leva ao inventário do jogador no Twish. Ao iniciar sem tokens, a autorização termina primeiro e o botão da página de sucesso abre o painel.
 
 As variáveis definidas no ambiente do processo têm prioridade sobre as do arquivo `.env`.
 
@@ -94,7 +97,8 @@ src/
 └── commands/
     ├── auth.ts          # comando de autorização
     ├── send.ts          # envio único e saída no terminal
-    └── dev.ts           # inicia o painel, autentica se necessário e inicia a automação
+    ├── dev.ts           # inicia o painel, autentica se necessário e inicia a automação
+    └── test.ts          # painel em modo de simulação, sem envios à Twitch
 ```
 
 Cada módulo concentra uma responsabilidade. `twitch-api.ts` retorna o resultado do envio; os comandos cuidam das mensagens no terminal. A página do navegador confirma sucesso somente depois da troca e do salvamento dos tokens.

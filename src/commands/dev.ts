@@ -18,6 +18,7 @@ export async function dev() {
     await auth({ config, dashboardUrl: DASHBOARD_URL });
   }
 
+  let sendNow = async () => false;
   const dashboard = await startDashboard({
     phase: "starting",
     streamerLogin: config.streamerLogin,
@@ -30,8 +31,9 @@ export async function dev() {
     nextRunAt: null,
     lastResult: "Aguardando o primeiro envio.",
     logs: [],
-  });
+  }, () => sendNow());
   const automation = createAutomation(config, dashboard.update);
+  sendNow = () => automation.sendNow();
   let stopping = false;
 
   const stop = async () => {
