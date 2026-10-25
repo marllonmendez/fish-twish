@@ -14,8 +14,8 @@ export type AutomationPhase =
 
 export type AutomationState = {
   phase: AutomationPhase;
-  message: string;
   streamerLogin: string;
+  viewerLogin: string | null;
   intervalMinutes: number;
   cooldownEveryAttempts: number;
   attemptCount: number;
@@ -23,7 +23,10 @@ export type AutomationState = {
   sentFail: number;
   nextRunAt: number | null;
   lastResult: string;
+  logs: AutomationLog[];
 };
+
+export type AutomationLog = { id: number; text: string };
 
 type StatusUpdate = (patch: Partial<AutomationState>) => void;
 
@@ -34,6 +37,15 @@ export function createAutomation(config: Config, updateStatus: StatusUpdate) {
   let attemptCount = 0;
   let startedAt: number | undefined;
   let running = false;
+  let logs: AutomationLog[] = [];
+  let nextLogId = 1;
+
+  const appendLog = (text: string, isError = false) => {
+    logs = [...logs, { id: nextLogId++, text }].slice(-100);
+    updateStatus({ logs });
+    if (isError) console.error(text);
+    else console.log(text);
+  };
 
   const sendOnce = async () => {
     const count = ++attemptCount;
@@ -43,21 +55,28 @@ export function createAutomation(config: Config, updateStatus: StatusUpdate) {
       const result = await send(config, count);
       if (result.isSent) {
         sentSuccess++;
+        const sentAt = localHour();
+        appendLog(`✅ [#${count}] Mensagem enviada às ${sentAt}`);
         updateStatus({
           sentSuccess,
-          lastResult: `Mensagem enviada às ${localHour()}.`,
+          lastResult: `Mensagem enviada às ${sentAt}.`,
+          viewerLogin: config.twitchUser ?? result.viewerLogin,
         });
       } else {
         sentFail++;
+        const reason = result.dropReason ?? "motivo não informado";
+        appendLog(`❌ [#${count}] A Twitch não enviou a mensagem: ${reason}.`, true);
         updateStatus({
           sentFail,
-          lastResult: `A Twitch não enviou a mensagem: ${result.dropReason ?? "motivo não informado"}.`,
+          lastResult: `A Twitch não enviou a mensagem: ${reason}.`,
+          viewerLogin: config.twitchUser ?? result.viewerLogin,
         });
       }
     } catch (error) {
       sentFail++;
-      updateStatus({ sentFail, lastResult: `Falha ao enviar: ${errorMessage(error)}` });
-      console.error(`Falha ao enviar: ${errorMessage(error)}`);
+      const message = `Falha ao enviar: ${errorMessage(error)}`;
+      appendLog(`❌ [#${count}] ${message}`, true);
+      updateStatus({ sentFail, lastResult: message, viewerLogin: config.twitchUser ?? null });
     }
   };
 
@@ -68,13 +87,12 @@ export function createAutomation(config: Config, updateStatus: StatusUpdate) {
 
     if (wait.kind === "cooldown") {
       updateStatus({ phase: "cooldown", nextRunAt });
-      console.log(
-        `⏸️ Cooldown de ${formatDuration(wait.delayMs)} após ${attemptCount} execuções. 🐟 Aguarde, por favor.\n`,
-      );
+      appendLog(`⏸️ Cooldown de ${formatDuration(wait.delayMs)} após ${attemptCount} execuções. 🐟 Aguarde, por favor.`);
     } else {
       updateStatus({ phase: "waiting", nextRunAt });
-      console.log(`⏱️ Próximo envio em ${formatDuration(wait.delayMs)}.\n`);
+      appendLog(`⏱️ Próximo envio em ${formatDuration(wait.delayMs)}.`);
     }
+    console.log();
 
     timer = setTimeout(async () => {
       await sendOnce();
@@ -87,7 +105,8 @@ export function createAutomation(config: Config, updateStatus: StatusUpdate) {
       if (running) return;
       running = true;
       startedAt = Date.now();
-      console.log("🐟 Pescando...\n");
+      appendLog("🐟 Pescando...");
+      console.log();
       await sendOnce();
       scheduleNext();
     },
@@ -96,10 +115,11 @@ export function createAutomation(config: Config, updateStatus: StatusUpdate) {
       running = false;
       clearTimeout(timer);
       updateStatus({ phase: "stopped", nextRunAt: null, lastResult: "Automação encerrada pelo usuário." });
-      console.log("\n🐟 Pesca encerrada.");
-      console.log(`🎣 Fisgadas: ${sentSuccess}`);
-      if (sentFail > 0) console.log(`🪤 Iscas perdidas: ${sentFail}`);
-      console.log(`⏱️ Duração total: ${formatDuration(Date.now() - (startedAt ?? Date.now()))}`);
+      console.log();
+      appendLog("🐟 Pesca encerrada.");
+      appendLog(`🎣 Fisgadas: ${sentSuccess}`);
+      if (sentFail > 0) appendLog(`🪤 Iscas perdidas: ${sentFail}`);
+      appendLog(`⏱️ Duração total: ${formatDuration(Date.now() - (startedAt ?? Date.now()))}`);
     },
   };
 }

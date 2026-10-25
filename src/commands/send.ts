@@ -8,12 +8,12 @@ export async function send(config?: Config, count?: number) {
   const tokens = await getValidTokens(config);
   const result = await sendChatMessage(tokens, config);
 
-  const prefix = count !== undefined ? `[#${count}]` : "";
-
-  if (result.isSent) {
-    console.log(`✅ ${prefix} Mensagem enviada às ${localHour()}`);
-  } else {
-    console.error(`❌ ${prefix} A Twitch recebeu a solicitação, mas não enviou a mensagem: ${result.dropReason ?? "motivo não informado"}`);
+  if (count === undefined) {
+    if (result.isSent) {
+      console.log(`✅ Mensagem enviada às ${localHour()}`);
+    } else {
+      console.error(`❌ A Twitch recebeu a solicitação, mas não enviou a mensagem: ${result.dropReason ?? "motivo não informado"}`);
+    }
   }
 
   return result;

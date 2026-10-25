@@ -1,17 +1,30 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { AutomationState } from "../../automation.js";
-import { loadDashboardAsset } from "../screen-renderer.js";
+import { loadDashboardAsset, renderDashboardPage } from "../screen-renderer.js";
+
+export type DashboardState = AutomationState;
 
 export type Dashboard = {
   url: string;
-  update: (patch: Partial<AutomationState>) => void;
+  update: (patch: Partial<DashboardState>) => void;
   close: () => Promise<void>;
 };
 
 const DASHBOARD_HOST = "localhost";
 const DASHBOARD_PORT = 3000;
-export const DASHBOARD_URL = `http://${DASHBOARD_HOST}:${DASHBOARD_PORT}/`;
+export const DASHBOARD_URL = `http://${DASHBOARD_HOST}:${DASHBOARD_PORT}/dashboard`;
+
+function redirect(serverResponse: import("node:http").ServerResponse, location: string) {
+  serverResponse
+    .writeHead(302, {
+      Location: location,
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+    })
+    .end();
+}
 
 function respond(
   serverResponse: import("node:http").ServerResponse,
@@ -36,7 +49,7 @@ function respond(
     .end(body);
 }
 
-export async function startDashboard(initialState: AutomationState): Promise<Dashboard> {
+export async function startDashboard(initialState: DashboardState): Promise<Dashboard> {
   return new Promise((resolve, reject) => {
     let state = initialState;
     const server: Server = createServer(async (request, response) => {
@@ -44,8 +57,14 @@ export async function startDashboard(initialState: AutomationState): Promise<Das
       const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
 
       try {
-        if (pathname === "/") {
-          return respond(response, 200, await loadDashboardAsset("html"), "text/html");
+        if (pathname === "/" || pathname === "/auth" || pathname === "/auth/") {
+          return redirect(response, "/dashboard");
+        }
+        if (pathname === "/dashboard/") {
+          return redirect(response, "/dashboard");
+        }
+        if (pathname === "/dashboard") {
+          return respond(response, 200, await renderDashboardPage(), "text/html");
         }
         if (pathname === "/theme.css") {
           return respond(response, 200, await loadDashboardAsset("css"), "text/css");
@@ -53,8 +72,14 @@ export async function startDashboard(initialState: AutomationState): Promise<Das
         if (pathname === "/dashboard.viewModel.js") {
           return respond(response, 200, await loadDashboardAsset("script"), "text/javascript");
         }
+        if (pathname === "/loading-dots.js") {
+          return respond(response, 200, await loadDashboardAsset("loading-script"), "text/javascript");
+        }
         if (pathname === "/favicon.ico") {
           return respond(response, 200, await loadDashboardAsset("icon"), "image/x-icon");
+        }
+        if (pathname === "/icon.png") {
+          return respond(response, 200, await loadDashboardAsset("fish-icon"), "image/png");
         }
       } catch (error) {
         console.error(`Falha ao carregar recurso do painel: ${error instanceof Error ? error.message : error}`);
@@ -71,7 +96,7 @@ export async function startDashboard(initialState: AutomationState): Promise<Das
       const address = server.address() as AddressInfo;
       server.removeListener("error", reject);
       resolve({
-        url: `http://${DASHBOARD_HOST}:${address.port}/`,
+        url: `http://${DASHBOARD_HOST}:${address.port}/dashboard`,
         update: (patch) => {
           state = { ...state, ...patch };
         },

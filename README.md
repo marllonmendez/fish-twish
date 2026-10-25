@@ -48,6 +48,7 @@ Aplicação local em TypeScript que autoriza uma conta Twitch e envia uma mensag
 | `TWITCH_CLIENT_ID` | Sim | Client ID do app registrado na Twitch. |
 | `TWITCH_CLIENT_SECRET` | Sim | Client Secret do app. Deixe em branco no `.env.example`; preencha somente no `.env` local. |
 | `TWITCH_STREAMER_LOGIN` | Sim | Login do canal que receberá a mensagem, por exemplo `anevancoco`. |
+| `TWITCH_USER` | Não | Login da conta que está executando a automação. Se vazio, o painel identifica a conta autorizada pela Twitch. |
 | `TWITCH_REDIRECT_URI` | Sim | Callback OAuth registrado no app. Deve corresponder exatamente ao endereço cadastrado. |
 | `TWITCH_SCOPE` | Sim | Escopos OAuth solicitados; para enviar chat, use `user:write:chat`. |
 | `TWITCH_ID_URL` | Sim | URL base do serviço OAuth da Twitch. |
@@ -57,7 +58,7 @@ Aplicação local em TypeScript que autoriza uma conta Twitch e envia uma mensag
 
 No comando `dev`, cada intervalo de envio usa o valor de `TWITCH_INTERVAL_MINUTES` mais um jitter aleatório de até 2 minutos. Depois de cada 10 tentativas (incluindo as que falham), o envio seguinte aguarda um cooldown aleatório entre 1 minuto e metade do intervalo configurado. O limite máximo do cooldown é arredondado para baixo em minutos; para intervalos abaixo de 2 minutos, o cooldown fica em 1 minuto.
 
-O painel é servido em `http://localhost:3000/` enquanto `npm run dev` estiver ativo. Ele mostra a mensagem, o resultado mais recente, as contagens e uma contagem regressiva para o próximo envio; os logs continuam no terminal. Ao iniciar sem tokens, a autorização termina primeiro e o botão da página de sucesso abre o painel.
+O painel é servido em `http://localhost:3000/dashboard` enquanto `npm run dev` estiver ativo. As rotas `/` e `/auth` redirecionam para o painel. Ele mostra o histórico recente da automação, as contagens e uma contagem regressiva para o próximo envio. O botão **Abrir inventário** leva ao inventário do jogador no Twish. Ao iniciar sem tokens, a autorização termina primeiro e o botão da página de sucesso abre o painel.
 
 As variáveis definidas no ambiente do processo têm prioridade sobre as do arquivo `.env`.
 
@@ -73,13 +74,14 @@ src/
 │   └── favicon.ico      # ícone do peixe nas abas do navegador
 ├── screens/
 │   ├── screen-renderer.ts # carrega as views, o CSS e o ícone
+│   ├── loading-dots.ts    # componente reutilizável de carregamento
 │   ├── auth/
 │   │   ├── auth.error.html   # erro da autorização
 │   │   ├── auth.success.html # confirmação da autorização
 │   │   └── auth.server.ts    # callback OAuth local
 │   └── dashboard/
 │       ├── dashboard.view.html       # painel local de acompanhamento
-│       ├── dashboard.viewModel.js   # atualiza estado e contagem regressiva
+│       ├── dashboard.viewModel.ts    # atualiza estado e contagem regressiva
 │       └── dashboard.server.ts       # serve o painel e estado em localhost
 ├── theme/
 │   └── index.css        # estilos globais compartilhados

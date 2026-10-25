@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { createServer, type ServerResponse } from "node:http";
 import { openBrowser } from "../../browser.js";
-import { renderAuthErrorPage, renderAuthSuccessPage } from "../screen-renderer.js";
+import { loadAuthStyles, renderAuthErrorPage, renderAuthSuccessPage } from "../screen-renderer.js";
 
 function safeEqual(a: string, b: string) {
   const bufferA = Buffer.from(a);
@@ -19,7 +19,7 @@ function reply(response: ServerResponse, status: number, body: string, contentTy
       ...(contentType === "text/html"
         ? {
             "Content-Security-Policy":
-              "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+              "default-src 'none'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
           }
         : {}),
     })
@@ -64,6 +64,15 @@ export function waitForOAuthCode(
 
     const server = createServer((request, response) => {
       const url = new URL(request.url ?? "/", redirectUri);
+      if (request.method === "GET" && url.pathname === "/theme.css") {
+        void loadAuthStyles()
+          .then((css) => reply(response, 200, css, "text/css"))
+          .catch((error) => {
+            console.error(`Falha ao carregar estilos da autorização: ${String(error)}`);
+            reply(response, 500, "Unable to load authorization styles");
+          });
+        return;
+      }
       if (url.pathname !== callback.pathname) return reply(response, 404, "Not found");
 
       if (!safeEqual(url.searchParams.get("state") ?? "", expectedState)) {

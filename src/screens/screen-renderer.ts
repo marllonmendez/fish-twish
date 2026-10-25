@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import * as ts from "typescript";
 
 const SCREENS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const SRC_DIR = path.dirname(SCREENS_DIR);
@@ -11,20 +12,44 @@ const readAuthScreen = (name: string) => readFile(path.join(AUTH_SCREEN_DIR, nam
 const readTheme = () => readFile(path.join(SRC_DIR, "theme", "index.css"));
 const readDashboardScreen = (name: string) => readFile(path.join(DASHBOARD_SCREEN_DIR, name));
 const readFavicon = () => readFile(path.join(SRC_DIR, "assets", "favicon.ico"));
+const readFishIcon = () => readFile(path.join(SRC_DIR, "assets", "icon.png"));
 
-export type DashboardAsset = "html" | "css" | "script" | "icon";
+export type DashboardAsset = "css" | "script" | "loading-script" | "icon" | "fish-icon";
+
+function transpileBrowserScript(source: string) {
+  return ts.transpileModule(source, {
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.ESNext,
+    },
+  }).outputText;
+}
+
+export async function loadAuthStyles() {
+  return (await readTheme()).toString("utf8");
+}
 
 export async function loadDashboardAsset(asset: DashboardAsset) {
   switch (asset) {
-    case "html":
-      return (await readDashboardScreen("dashboard.view.html")).toString("utf8");
     case "css":
       return (await readTheme()).toString("utf8");
     case "script":
-      return (await readDashboardScreen("dashboard.viewModel.js")).toString("utf8");
+      return transpileBrowserScript(
+        (await readDashboardScreen("dashboard.viewModel.ts")).toString("utf8"),
+      );
+    case "loading-script":
+      return transpileBrowserScript(
+        (await readFile(path.join(SCREENS_DIR, "loading-dots.ts"))).toString("utf8"),
+      );
     case "icon":
       return readFavicon();
+    case "fish-icon":
+      return readFishIcon();
   }
+}
+
+export async function renderDashboardPage() {
+  return (await readDashboardScreen("dashboard.view.html")).toString("utf8");
 }
 
 function escapeHtml(value: string) {
@@ -44,14 +69,12 @@ async function renderAuthTemplate(
   filename: string,
   replacements: Record<string, string>,
 ) {
-  const [template, css, icon] = await Promise.all([
+  const [template, icon] = await Promise.all([
     readAuthScreen(filename),
-    readTheme(),
     readFavicon(),
   ]);
   let html = template
     .toString("utf8")
-    .replace("{{INLINE_STYLES}}", css.toString("utf8"))
     .replace(
       "{{FAVICON_HREF}}",
       `data:image/x-icon;base64,${icon.toString("base64")}`,

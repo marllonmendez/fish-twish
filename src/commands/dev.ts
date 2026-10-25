@@ -20,8 +20,8 @@ export async function dev() {
 
   const dashboard = await startDashboard({
     phase: "starting",
-    message: config.message,
     streamerLogin: config.streamerLogin,
+    viewerLogin: config.twitchUser ?? null,
     intervalMinutes: config.intervalMinutes,
     cooldownEveryAttempts: COOLDOWN_EVERY_ATTEMPTS,
     attemptCount: 0,
@@ -29,6 +29,7 @@ export async function dev() {
     sentFail: 0,
     nextRunAt: null,
     lastResult: "Aguardando o primeiro envio.",
+    logs: [],
   });
   const automation = createAutomation(config, dashboard.update);
   let stopping = false;
