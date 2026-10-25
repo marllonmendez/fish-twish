@@ -24,6 +24,7 @@ export type AutomationState = {
   nextRunAt: number | null;
   lastResult: string;
   logs: AutomationLog[];
+  simulation?: boolean;
 };
 
 export type AutomationLog = { id: number; text: string };
@@ -37,17 +38,20 @@ export function createAutomation(config: Config, updateStatus: StatusUpdate) {
   let attemptCount = 0;
   let startedAt: number | undefined;
   let running = false;
+  let sending = false;
   let logs: AutomationLog[] = [];
   let nextLogId = 1;
 
   const appendLog = (text: string, isError = false) => {
-    logs = [...logs, { id: nextLogId++, text }].slice(-100);
+    logs.push({ id: nextLogId++, text });
     updateStatus({ logs });
     if (isError) console.error(text);
     else console.log(text);
   };
 
   const sendOnce = async () => {
+    if (sending) return false;
+    sending = true;
     const count = ++attemptCount;
     updateStatus({ phase: "sending", attemptCount: count, nextRunAt: null });
 
@@ -77,7 +81,10 @@ export function createAutomation(config: Config, updateStatus: StatusUpdate) {
       const message = `Falha ao enviar: ${errorMessage(error)}`;
       appendLog(`❌ [#${count}] ${message}`, true);
       updateStatus({ sentFail, lastResult: message, viewerLogin: config.twitchUser ?? null });
+    } finally {
+      sending = false;
     }
+    return true;
   };
 
   const scheduleNext = () => {
@@ -94,7 +101,9 @@ export function createAutomation(config: Config, updateStatus: StatusUpdate) {
     }
     console.log();
 
+    clearTimeout(timer);
     timer = setTimeout(async () => {
+      timer = undefined;
       await sendOnce();
       scheduleNext();
     }, wait.delayMs);
@@ -109,6 +118,14 @@ export function createAutomation(config: Config, updateStatus: StatusUpdate) {
       console.log();
       await sendOnce();
       scheduleNext();
+    },
+    async sendNow() {
+      if (!running || sending) return false;
+      clearTimeout(timer);
+      timer = undefined;
+      await sendOnce();
+      scheduleNext();
+      return true;
     },
     stop() {
       if (!running) return;

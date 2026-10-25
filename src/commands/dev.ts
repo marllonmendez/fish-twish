@@ -14,10 +14,11 @@ export async function dev() {
   const authenticateBeforeDashboard = !hasTokens && callbackPort === 3000;
 
   if (authenticateBeforeDashboard) {
-    console.log(`🐟 O painel ficará disponível em ${DASHBOARD_URL} após a autorização.\n`);
+    console.log(`⚠️ O painel ficará disponível em ${DASHBOARD_URL} após a autorização.\n`);
     await auth({ config, dashboardUrl: DASHBOARD_URL });
   }
 
+  let sendNow = async () => false;
   const dashboard = await startDashboard({
     phase: "starting",
     streamerLogin: config.streamerLogin,
@@ -30,8 +31,9 @@ export async function dev() {
     nextRunAt: null,
     lastResult: "Aguardando o primeiro envio.",
     logs: [],
-  });
+  }, () => sendNow());
   const automation = createAutomation(config, dashboard.update);
+  sendNow = () => automation.sendNow();
   let stopping = false;
 
   const stop = async () => {
@@ -52,10 +54,10 @@ export async function dev() {
 
   try {
     if (hasTokens) {
-      console.log(`🐟 Painel da automação: ${dashboard.url}\n`);
+      console.log(`🚀 Painel da automação: ${dashboard.url}\n`);
       openBrowser(dashboard.url);
     } else {
-      console.log(`🐟 Painel da automação: ${dashboard.url}\n`);
+      console.log(`🚀 Painel da automação: ${dashboard.url}\n`);
       if (!authenticateBeforeDashboard) {
         await auth({ config, dashboardUrl: dashboard.url });
       }
