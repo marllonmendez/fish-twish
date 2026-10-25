@@ -34,7 +34,6 @@ const elements = {
   failureCount: getElement<HTMLElement>("failure-count"),
   logs: getElement<HTMLDivElement>("automation-logs"),
   currentCount: getElement<HTMLElement>("current-count"),
-  cycleLabel: getElement<HTMLSpanElement>("cycle-label"),
   inventoryLink: getElement<HTMLAnchorElement>("inventory-link"),
 };
 
@@ -175,7 +174,6 @@ function markAutomationEnded(message = "O processo local foi encerrado.", addToL
   elements.cooldownDetail.hidden = false;
   cooldownActive = false;
   hideWaitDetail();
-  elements.cycleLabel.textContent = "SESSÃO ENCERRADA";
   stopPolling();
 }
 
@@ -237,11 +235,9 @@ function applyStatus(state: DashboardStatus) {
   if (state.phase === "cooldown") {
     elements.timerLabel.textContent = "Próxima pesca após a pausa";
     hideWaitDetail();
-    elements.cycleLabel.textContent = "PAUSA PROGRAMADA";
   } else if (state.phase === "waiting") {
     elements.timerLabel.textContent = "Próxima pesca em";
     hideWaitDetail();
-    elements.cycleLabel.textContent = "FISGADAS";
   } else if (state.phase === "stopped") {
     markAutomationEnded(state.lastResult || "A execução foi finalizada.", false);
     return;
@@ -254,7 +250,6 @@ function applyStatus(state: DashboardStatus) {
     } else {
       hideWaitDetail();
     }
-    elements.cycleLabel.textContent = "CONTAGEM ATUAL";
   }
 
   nextRunAt = state.nextRunAt;
