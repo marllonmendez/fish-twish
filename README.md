@@ -1,5 +1,24 @@
 # Fish Twish
 
+## A história
+
+Em algumas lives da Twitch existe um minijogo de pesca no chat: você manda um comando, como `$pescar`, e de tempos em tempos pode fisgar algo. O problema é que, para participar, era preciso ficar com a live aberta e lembrar de mandar o comando no intervalo certo, o que tirava o foco enquanto eu estudava ou trabalhava.
+
+O Fish Twish nasceu para resolver isso. A ideia nunca foi deixar um bot rodando 24 horas num servidor, e sim ter um assistente **local**, ligado só quando eu quero, que manda o comando por mim nos momentos em que não consigo acompanhar a live.
+
+O projeto foi evoluindo aos poucos:
+
+1. **Script no terminal:** autenticava na Twitch e enviava a mensagem em intervalos, com tudo acompanhado pelos logs.
+2. **Limite do terminal:** ver o processo rodando, os logs, o próximo envio e as pausas ao mesmo tempo ficava confuso, e não dava para agir, como pescar na hora.
+3. **Painel local:** veio então uma interface no navegador com status, contadores, cronômetro do próximo envio, histórico de logs e o botão "Pescar agora".
+4. **Qualidade:** por fim, testes automatizados cobrindo agendamento, configuração, integração com a Twitch e o painel.
+
+Todo o código foi escrito com IA. Meu papel foi definir o problema e o escopo, decidir a arquitetura local, validar cada etapa com credenciais reais, testar na minha máquina e conduzir as melhorias até o projeto ficar estável.
+
+> Use com responsabilidade e respeite as regras de cada canal.
+
+## O que ele faz
+
 Aplicação local em TypeScript que autoriza uma conta Twitch e envia uma mensagem configurável ao chat do canal definido no `.env`.
 
 ## Requisitos
@@ -38,6 +57,7 @@ Aplicação local em TypeScript que autoriza uma conta Twitch e envia uma mensag
 | Comando | Ação |
 | --- | --- |
 | `npm run auth` | Inicia o OAuth e salva os tokens localmente. |
+| `npm run test:unit` | Roda os testes automatizados (sem rede e sem tocar nos seus tokens). |
 | `npm run send` | Envia uma mensagem uma vez ao canal configurado. |
 | `npm run dev` | Abre o painel local, envia a mensagem ao iniciar e repete no intervalo configurado. Se não houver tokens, inicia a autorização. A cada 10 tentativas, faz um cooldown. Encerre com `Ctrl+C`. |
 | `npm run test` | Abre o painel em modo de simulação, sem autenticar nem enviar mensagens. |
@@ -59,7 +79,7 @@ No modo de simulação, o painel alterna entre uma contagem de 10 segundos e um 
 | `TWITCH_INTERVAL_MINUTES` | Não | Intervalo do comando `dev`, em minutos. Padrão: `10`. |
 | `TWITCH_MESSAGE` | Não | Mensagem enviada. Padrão: `$pescar`. |
 
-No comando `dev`, cada intervalo de envio usa o valor de `TWITCH_INTERVAL_MINUTES` mais um jitter aleatório de até 2 minutos. Depois de cada 10 tentativas (incluindo as que falham), o envio seguinte aguarda um cooldown aleatório entre 1 minuto e metade do intervalo configurado. O limite máximo do cooldown é arredondado para baixo em minutos; para intervalos abaixo de 2 minutos, o cooldown fica em 1 minuto.
+No comando `dev`, cada intervalo de envio usa o valor de `TWITCH_INTERVAL_MINUTES` mais um jitter aleatório de até 2 minutos. Depois de cada 10 tentativas (incluindo as que falham), o cooldown usa o mesmo intervalo configurado e o mesmo jitter.
 
 O painel é servido em `http://localhost:3000/dashboard` enquanto `npm run dev` estiver ativo. As rotas `/` e `/auth` redirecionam para o painel. Ele mostra o histórico da automação, as contagens e uma contagem regressiva para o próximo envio. Os registros antigos são carregados ao rolar até o início do histórico e continuam disponíveis após atualizar a página enquanto o processo estiver ativo. O botão **Pescar agora** envia o comando imediatamente e reinicia o intervalo automático, inclusive durante o cooldown. O botão **Abrir inventário** leva ao inventário do jogador no Twish. Ao iniciar sem tokens, a autorização termina primeiro e o botão da página de sucesso abre o painel.
 

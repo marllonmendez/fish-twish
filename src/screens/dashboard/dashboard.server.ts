@@ -57,15 +57,17 @@ function respond(
 export async function startDashboard(
   initialState: DashboardState,
   sendNow: () => Promise<boolean>,
+  port = DASHBOARD_PORT,
 ): Promise<Dashboard> {
   return new Promise((resolve, reject) => {
     let state = initialState;
+    let expectedOrigin = new URL(DASHBOARD_URL).origin;
     const server: Server = createServer(async (request, response) => {
       const requestUrl = new URL(request.url ?? "/", "http://127.0.0.1");
       const pathname = requestUrl.pathname;
 
       if (request.method === "POST" && pathname === "/api/fish-now") {
-        if (request.headers.origin !== new URL(DASHBOARD_URL).origin) {
+        if (request.headers.origin !== expectedOrigin) {
           return respond(response, 403, JSON.stringify({ message: "Origem da solicitação inválida." }), "application/json");
         }
         try {
@@ -150,8 +152,9 @@ export async function startDashboard(
     });
 
     server.once("error", reject);
-    server.listen(DASHBOARD_PORT, DASHBOARD_HOST, () => {
+    server.listen(port, DASHBOARD_HOST, () => {
       const address = server.address() as AddressInfo;
+      expectedOrigin = `http://${DASHBOARD_HOST}:${address.port}`;
       server.removeListener("error", reject);
       resolve({
         url: `http://${DASHBOARD_HOST}:${address.port}/dashboard`,
