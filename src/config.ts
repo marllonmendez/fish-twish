@@ -24,7 +24,7 @@ const REQUIRED_KEYS = [
   "TWITCH_HELIX_URL",
 ] as const;
 
-function parseEnv(contents: string): Record<string, string> {
+export function parseEnv(contents: string): Record<string, string> {
   const values: Record<string, string> = {};
   for (const line of contents.split(/\r?\n/)) {
     const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);

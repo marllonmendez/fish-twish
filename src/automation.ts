@@ -1,7 +1,7 @@
 import type { Config } from "./config.js";
 import { formatDuration, getScheduledWait } from "./scheduler.js";
 import { errorMessage, localHour } from "./utils.js";
-import { send } from "./commands/send.js";
+import { send as defaultSend } from "./commands/send.js";
 
 export type AutomationPhase =
   | "starting"
@@ -31,7 +31,9 @@ export type AutomationLog = { id: number; text: string };
 
 type StatusUpdate = (patch: Partial<AutomationState>) => void;
 
-export function createAutomation(config: Config, updateStatus: StatusUpdate) {
+type SendFn = (config: Config, count: number) => ReturnType<typeof defaultSend>;
+
+export function createAutomation(config: Config, updateStatus: StatusUpdate, send: SendFn = defaultSend) {
   let timer: NodeJS.Timeout | undefined;
   let sentSuccess = 0;
   let sentFail = 0;
